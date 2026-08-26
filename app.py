@@ -1,10 +1,12 @@
 import streamlit as st
 import pandas as pd
 from datetime import date
+from streamlit_gsheets import GSheetsConnection
 
-# ==========================================
+
+# =========================================================
 # ตั้งค่าหน้าเว็บ
-# ==========================================
+# =========================================================
 
 st.set_page_config(
     page_title="Omakase UwU",
@@ -12,9 +14,10 @@ st.set_page_config(
     layout="centered"
 )
 
-# ==========================================
+
+# =========================================================
 # CSS
-# ==========================================
+# =========================================================
 
 st.markdown("""
 <style>
@@ -57,9 +60,9 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
-# ==========================================
+# =========================================================
 # SESSION STATE
-# ==========================================
+# =========================================================
 
 if "page" not in st.session_state:
     st.session_state.page = "home"
@@ -80,9 +83,84 @@ if "employee_login" not in st.session_state:
     st.session_state.employee_login = False
 
 
-# ==========================================
+# =========================================================
+# GOOGLE SHEETS
+# =========================================================
+
+def get_connection():
+
+    return st.connection(
+        "gsheets",
+        type=GSheetsConnection
+    )
+
+
+# =========================================================
+# อ่านข้อมูลการจองทั้งหมด
+# =========================================================
+
+def get_bookings():
+
+    conn = get_connection()
+
+    try:
+
+        data = conn.read(
+            worksheet="Sheet1",
+            ttl=0
+        )
+
+        return data
+
+    except Exception:
+
+        return pd.DataFrame()
+
+
+# =========================================================
+# บันทึกการจอง
+# =========================================================
+
+def save_booking(booking):
+
+    conn = get_connection()
+
+    try:
+
+        old_data = conn.read(
+            worksheet="Sheet1",
+            ttl=0
+        )
+
+    except Exception:
+
+        old_data = pd.DataFrame()
+
+
+    new_data = pd.DataFrame([booking])
+
+
+    if old_data.empty:
+
+        final_data = new_data
+
+    else:
+
+        final_data = pd.concat(
+            [old_data, new_data],
+            ignore_index=True
+        )
+
+
+    conn.update(
+        worksheet="Sheet1",
+        data=final_data
+    )
+
+
+# =========================================================
 # หน้าแรก
-# ==========================================
+# =========================================================
 
 if st.session_state.page == "home":
 
@@ -96,13 +174,22 @@ if st.session_state.page == "home":
         unsafe_allow_html=True
     )
 
-    st.markdown('<div class="box">', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="box">',
+        unsafe_allow_html=True
+    )
 
-    st.subheader("คุณต้องการเข้าใช้งานในฐานะใด?")
+    st.subheader(
+        "คุณต้องการเข้าใช้งานในฐานะใด?"
+    )
 
     st.write("")
 
+
+    # -----------------------------------------------------
     # ลูกค้า
+    # -----------------------------------------------------
+
     if st.button(
         "🍣 ลูกค้า",
         use_container_width=True
@@ -110,11 +197,18 @@ if st.session_state.page == "home":
 
         st.session_state.page = "customer_login"
 
+        st.session_state.customer_type = None
+
         st.rerun()
+
 
     st.write("")
 
+
+    # -----------------------------------------------------
     # พนักงาน
+    # -----------------------------------------------------
+
     if st.button(
         "👩‍💼 พนักงาน",
         use_container_width=True
@@ -124,12 +218,16 @@ if st.session_state.page == "home":
 
         st.rerun()
 
-    st.markdown("</div>", unsafe_allow_html=True)
+
+    st.markdown(
+        "</div>",
+        unsafe_allow_html=True
+    )
 
 
-# ==========================================
-# หน้าลูกค้า - เลือก Username / Email
-# ==========================================
+# =========================================================
+# ลูกค้า - เลือกวิธีลงชื่อ
+# =========================================================
 
 elif st.session_state.page == "customer_login":
 
@@ -143,13 +241,18 @@ elif st.session_state.page == "customer_login":
         unsafe_allow_html=True
     )
 
-    # ------------------------------------------
+
+    # -----------------------------------------------------
     # ยังไม่ได้เลือก
-    # ------------------------------------------
+    # -----------------------------------------------------
 
     if st.session_state.customer_type is None:
 
-        st.markdown('<div class="box">', unsafe_allow_html=True)
+        st.markdown(
+            '<div class="box">',
+            unsafe_allow_html=True
+        )
+
 
         if st.button(
             "👤 ใช้ Username",
@@ -160,7 +263,9 @@ elif st.session_state.page == "customer_login":
 
             st.rerun()
 
+
         st.write("")
+
 
         if st.button(
             "📧 ใช้ Email",
@@ -171,58 +276,82 @@ elif st.session_state.page == "customer_login":
 
             st.rerun()
 
-        st.markdown("</div>", unsafe_allow_html=True)
+
+        st.markdown(
+            "</div>",
+            unsafe_allow_html=True
+        )
 
 
-    # ==========================================
+    # =====================================================
     # USERNAME
-    # ==========================================
+    # =====================================================
 
     elif st.session_state.customer_type == "username":
 
-        st.markdown('<div class="box">', unsafe_allow_html=True)
+        st.markdown(
+            '<div class="box">',
+            unsafe_allow_html=True
+        )
+
 
         username = st.text_input(
             "ชื่อผู้ใช้",
             placeholder="กรอก Username"
         )
 
+
         password = st.text_input(
             "รหัสผ่าน",
             type="password",
             placeholder="กรอก Password"
         )
 
+
         if st.button(
-            "เข้าสู่ระบบ",
+            "ดำเนินการต่อ",
             use_container_width=True
         ):
 
-            # IF / ELIF / ELSE
 
             if username == "":
-                st.error("กรุณากรอกชื่อผู้ใช้")
+
+                st.error(
+                    "กรุณากรอกชื่อผู้ใช้"
+                )
+
 
             elif password == "":
-                st.error("กรุณากรอกรหัสผ่าน")
+
+                st.error(
+                    "กรุณากรอกรหัสผ่าน"
+                )
+
 
             elif len(username) < 3:
+
                 st.error(
-                    "ชื่อผู้ใช้ต้องมีอย่างน้อย 3 ตัวอักษร"
+                    "Username ต้องมีอย่างน้อย 3 ตัวอักษร"
                 )
 
+
             elif len(password) < 4:
+
                 st.error(
-                    "รหัสผ่านต้องมีอย่างน้อย 4 ตัวอักษร"
+                    "Password ต้องมีอย่างน้อย 4 ตัวอักษร"
                 )
+
 
             else:
 
                 st.session_state.customer_name = username
+
                 st.session_state.customer_login = True
+
                 st.session_state.page = "booking"
 
                 st.rerun()
+
 
         if st.button(
             "⬅️ กลับ",
@@ -233,59 +362,89 @@ elif st.session_state.page == "customer_login":
 
             st.rerun()
 
-        st.markdown("</div>", unsafe_allow_html=True)
+
+        st.markdown(
+            "</div>",
+            unsafe_allow_html=True
+        )
 
 
-    # ==========================================
+    # =====================================================
     # EMAIL
-    # ==========================================
+    # =====================================================
 
     elif st.session_state.customer_type == "email":
 
-        st.markdown('<div class="box">', unsafe_allow_html=True)
+        st.markdown(
+            '<div class="box">',
+            unsafe_allow_html=True
+        )
+
 
         email = st.text_input(
             "อีเมล",
             placeholder="example@gmail.com"
         )
 
+
         password = st.text_input(
             "รหัสผ่าน",
             type="password",
             placeholder="กรอก Password"
         )
 
+
         if st.button(
-            "เข้าสู่ระบบ",
+            "ดำเนินการต่อ",
             use_container_width=True
         ):
 
-            # IF / ELIF / ELSE
 
             if email == "":
-                st.error("กรุณากรอกอีเมล")
+
+                st.error(
+                    "กรุณากรอกอีเมล"
+                )
+
 
             elif "@" not in email:
-                st.error("รูปแบบอีเมลไม่ถูกต้อง")
+
+                st.error(
+                    "รูปแบบอีเมลไม่ถูกต้อง"
+                )
+
 
             elif "." not in email:
-                st.error("รูปแบบอีเมลไม่ถูกต้อง")
+
+                st.error(
+                    "รูปแบบอีเมลไม่ถูกต้อง"
+                )
+
 
             elif password == "":
-                st.error("กรุณากรอกรหัสผ่าน")
+
+                st.error(
+                    "กรุณากรอกรหัสผ่าน"
+                )
+
 
             elif len(password) < 4:
+
                 st.error(
-                    "รหัสผ่านต้องมีอย่างน้อย 4 ตัวอักษร"
+                    "Password ต้องมีอย่างน้อย 4 ตัวอักษร"
                 )
+
 
             else:
 
                 st.session_state.customer_name = email
+
                 st.session_state.customer_login = True
+
                 st.session_state.page = "booking"
 
                 st.rerun()
+
 
         if st.button(
             "⬅️ กลับ",
@@ -296,12 +455,16 @@ elif st.session_state.page == "customer_login":
 
             st.rerun()
 
-        st.markdown("</div>", unsafe_allow_html=True)
+
+        st.markdown(
+            "</div>",
+            unsafe_allow_html=True
+        )
 
 
-# ==========================================
-# หน้าพนักงาน
-# ==========================================
+# =========================================================
+# LOGIN พนักงาน
+# =========================================================
 
 elif st.session_state.page == "employee_login":
 
@@ -315,31 +478,47 @@ elif st.session_state.page == "employee_login":
         unsafe_allow_html=True
     )
 
-    st.markdown('<div class="box">', unsafe_allow_html=True)
+
+    st.markdown(
+        '<div class="box">',
+        unsafe_allow_html=True
+    )
+
 
     employee_username = st.text_input(
         "ชื่อผู้ใช้"
     )
+
 
     employee_password = st.text_input(
         "รหัสผ่าน",
         type="password"
     )
 
+
     if st.button(
         "🔐 เข้าสู่ระบบ",
         use_container_width=True
     ):
 
-        # ======================================
+
+        # =================================================
         # IF / ELIF / ELSE
-        # ======================================
+        # =================================================
 
         if employee_username == "":
-            st.error("กรุณากรอกชื่อผู้ใช้")
+
+            st.error(
+                "กรุณากรอกชื่อผู้ใช้"
+            )
+
 
         elif employee_password == "":
-            st.error("กรุณากรอกรหัสผ่าน")
+
+            st.error(
+                "กรุณากรอกรหัสผ่าน"
+            )
+
 
         elif (
             employee_username == "omakase"
@@ -347,15 +526,18 @@ elif st.session_state.page == "employee_login":
         ):
 
             st.session_state.employee_login = True
+
             st.session_state.page = "employee"
 
             st.rerun()
+
 
         else:
 
             st.error(
                 "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง ❌"
             )
+
 
     if st.button(
         "⬅️ กลับหน้าแรก",
@@ -366,21 +548,26 @@ elif st.session_state.page == "employee_login":
 
         st.rerun()
 
-    st.markdown("</div>", unsafe_allow_html=True)
+
+    st.markdown(
+        "</div>",
+        unsafe_allow_html=True
+    )
 
 
-# ==========================================
+# =========================================================
 # หน้าจองโต๊ะ
-# ==========================================
+# =========================================================
 
 elif st.session_state.page == "booking":
 
-    # ป้องกันคนที่ยังไม่ได้ Login
+
     if not st.session_state.customer_login:
 
         st.session_state.page = "customer_login"
 
         st.rerun()
+
 
     else:
 
@@ -394,21 +581,35 @@ elif st.session_state.page == "booking":
             unsafe_allow_html=True
         )
 
-        st.markdown('<div class="box">', unsafe_allow_html=True)
+
+        st.markdown(
+            '<div class="box">',
+            unsafe_allow_html=True
+        )
+
 
         st.write(
             f"👋 สวัสดี **{st.session_state.customer_name}**"
         )
+
+
+        # ชื่อผู้จอง
 
         booking_name = st.text_input(
             "ชื่อสำหรับการจอง",
             placeholder="ชื่อของคุณ"
         )
 
+
+        # วันที่
+
         booking_date = st.date_input(
             "วันที่ต้องการจอง",
             min_value=date.today()
         )
+
+
+        # เวลา
 
         booking_time = st.selectbox(
             "เวลา",
@@ -424,91 +625,155 @@ elif st.session_state.page == "booking":
             ]
         )
 
+
+        # จำนวนคน
+
         people = st.selectbox(
             "จำนวนคน",
             [1, 2, 3, 4, 5, 6, 7, 8]
         )
+
+
+        # =================================================
+        # ยืนยันการจอง
+        # =================================================
 
         if st.button(
             "💗 ยืนยันการจอง",
             use_container_width=True
         ):
 
-            # IF / ELSE
 
             if booking_name == "":
+
                 st.error(
                     "กรุณากรอกชื่อสำหรับการจอง"
                 )
 
+
             elif people < 1:
+
                 st.error(
                     "จำนวนคนไม่ถูกต้อง"
                 )
 
+
             else:
 
-                st.session_state.booking = {
-                    "ชื่อผู้จอง": booking_name,
-                    "ผู้ใช้": st.session_state.customer_name,
-                    "วันที่": booking_date.strftime("%d/%m/%Y"),
-                    "เวลา": booking_time,
-                    "จำนวนคน": people
+                booking = {
+
+                    "ชื่อผู้จอง":
+                    booking_name,
+
+                    "ผู้ใช้":
+                    st.session_state.customer_name,
+
+                    "วันที่":
+                    booking_date.strftime(
+                        "%d/%m/%Y"
+                    ),
+
+                    "เวลา":
+                    booking_time,
+
+                    "จำนวนคน":
+                    people,
+
+                    "สถานะ":
+                    "รอยืนยัน"
+
                 }
 
-                st.session_state.page = "success"
 
-                st.rerun()
+                # บันทึกลง Google Sheets
 
-        st.markdown("</div>", unsafe_allow_html=True)
+                try:
+
+                    save_booking(booking)
+
+                    st.session_state.booking = booking
+
+                    st.session_state.page = "success"
+
+                    st.rerun()
 
 
-# ==========================================
-# หน้าจองสำเร็จ
-# ==========================================
+                except Exception as e:
+
+                    st.error(
+                        "ไม่สามารถบันทึกการจองได้"
+                    )
+
+                    st.info(
+                        "กรุณาตรวจสอบการตั้งค่า Google Sheets"
+                    )
+
+
+        st.markdown(
+            "</div>",
+            unsafe_allow_html=True
+        )
+
+
+# =========================================================
+# จองสำเร็จ
+# =========================================================
 
 elif st.session_state.page == "success":
 
     booking = st.session_state.booking
+
 
     st.markdown(
         '<div class="title">🎉 จองสำเร็จ!</div>',
         unsafe_allow_html=True
     )
 
+
     st.markdown(
         '<div class="subtitle">Omakase UwU 💗</div>',
         unsafe_allow_html=True
     )
+
 
     st.markdown(
         '<div class="success-box">',
         unsafe_allow_html=True
     )
 
-    st.subheader("🍣 รายละเอียดการจอง")
+
+    st.subheader(
+        "🍣 รายละเอียดการจอง"
+    )
+
 
     st.write(
         f"👤 **ชื่อ:** {booking['ชื่อผู้จอง']}"
     )
 
+
     st.write(
         f"📅 **วันที่:** {booking['วันที่']}"
     )
+
 
     st.write(
         f"⏰ **เวลา:** {booking['เวลา']}"
     )
 
+
     st.write(
         f"👥 **จำนวน:** {booking['จำนวนคน']} คน"
     )
 
+
     st.divider()
+
 
     st.warning(
         "📸 กรุณาแคปหน้าจอเพื่อเป็นหลักฐานการจอง"
     )
+
 
     if st.button(
         "🏠 กลับหน้าแรก",
@@ -516,27 +781,41 @@ elif st.session_state.page == "success":
     ):
 
         st.session_state.customer_login = False
+
         st.session_state.customer_type = None
+
         st.session_state.customer_name = ""
+
+        st.session_state.booking = None
+
         st.session_state.page = "home"
 
         st.rerun()
 
-    st.markdown("</div>", unsafe_allow_html=True)
+
+    st.markdown(
+        "</div>",
+        unsafe_allow_html=True
+    )
 
 
-# ==========================================
+# =========================================================
 # หน้าพนักงาน
-# ==========================================
+# =========================================================
 
 elif st.session_state.page == "employee":
 
-    # ตรวจสอบว่าพนักงาน Login จริงหรือไม่
+
+    # =====================================================
+    # ตรวจสอบ Login
+    # =====================================================
+
     if not st.session_state.employee_login:
 
         st.session_state.page = "employee_login"
 
         st.rerun()
+
 
     else:
 
@@ -545,38 +824,84 @@ elif st.session_state.page == "employee":
             unsafe_allow_html=True
         )
 
+
         st.markdown(
-            '<div class="subtitle">รายการจองโต๊ะ</div>',
+            '<div class="subtitle">ประวัติการจองทั้งหมด</div>',
             unsafe_allow_html=True
         )
 
-        st.markdown('<div class="box">', unsafe_allow_html=True)
 
-        st.subheader("📋 มีใครจองโต๊ะแล้วบ้าง?")
+        # =================================================
+        # โหลดข้อมูลจาก Google Sheets
+        # =================================================
 
-        # ------------------------------------------
-        # ตรงนี้เป็นตัวอย่างข้อมูลการจอง
-        # ------------------------------------------
+        try:
 
-        if st.session_state.booking is None:
+            bookings = get_bookings()
 
-            st.info(
-                "ตอนนี้ยังไม่มีข้อมูลการจอง"
+
+            st.markdown(
+                '<div class="box">',
+                unsafe_allow_html=True
             )
 
-        else:
 
-            booking = st.session_state.booking
-
-            data = pd.DataFrame([booking])
-
-            st.dataframe(
-                data,
-                use_container_width=True,
-                hide_index=True
+            st.subheader(
+                "📋 มีใครจองโต๊ะแล้วบ้าง?"
             )
 
-        st.markdown("</div>", unsafe_allow_html=True)
+
+            if bookings.empty:
+
+                st.info(
+                    "ตอนนี้ยังไม่มีการจอง"
+                )
+
+
+            else:
+
+                st.success(
+                    f"มีการจองทั้งหมด {len(bookings)} รายการ"
+                )
+
+
+                # แสดงทุกการจอง
+
+                st.dataframe(
+                    bookings,
+                    use_container_width=True,
+                    hide_index=True
+                )
+
+
+            st.markdown(
+                "</div>",
+                unsafe_allow_html=True
+            )
+
+
+        except Exception:
+
+            st.error(
+                "ไม่สามารถโหลดประวัติการจองได้"
+            )
+
+
+        # =================================================
+        # ปุ่ม Refresh
+        # =================================================
+
+        if st.button(
+            "🔄 รีเฟรชรายการจอง",
+            use_container_width=True
+        ):
+
+            st.rerun()
+
+
+        # =================================================
+        # Logout
+        # =================================================
 
         if st.button(
             "🚪 ออกจากระบบ",
@@ -584,6 +909,7 @@ elif st.session_state.page == "employee":
         ):
 
             st.session_state.employee_login = False
+
             st.session_state.page = "home"
 
             st.rerun()
